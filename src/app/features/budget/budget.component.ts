@@ -1,0 +1,528 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { BudgetService } from '../../core/services/budget.service';
+import { CategoryService } from '../../core/services/category.service';
+import { StorageService } from '../../core/services/storage.service';
+import { BudgetResponse } from '../../core/models/budget.models';
+import { CategoryResponse } from '../../core/models/category.models';
+
+@Component({
+  selector: 'app-budget',
+  standalone: true,
+  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  template: `
+    <div class="budget-page">
+      <!-- Breadcrumb -->
+      <div class="breadcrumb">
+        <span class="crumb-root">Home</span>
+        <span class="crumb-sep">/</span>
+        <span class="crumb-active">Budget</span>
+      </div>
+
+      <!-- Header -->
+      <div class="page-header-row">
+        <div>
+          <h1 class="page-title">Budget Management</h1>
+          <p class="page-subtitle">Set monthly category budgets and track spending limits with live utilization.</p>
+        </div>
+        <button class="btn btn-primary" (click)="openAddBudgetModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Set Category Budget
+        </button>
+      </div>
+
+      <!-- Month Selector Toolbar -->
+      <div class="fin-card month-bar">
+        <div class="month-selector">
+          <label class="selector-lbl">Viewing Budget For:</label>
+          <input type="month"
+                 class="month-input"
+                 [(ngModel)]="selectedMonth"
+                 (ngModelChange)="loadBudgets()">
+        </div>
+        <div class="budget-summary-badge">
+          <span>Total Allocated: <strong>{{ storage.currency() }}{{ totalAllocated }}</strong></span>
+          <span class="sep">|</span>
+          <span>Total Spent: <strong class="text-danger">{{ storage.currency() }}{{ totalSpent }}</strong></span>
+        </div>
+      </div>
+
+      <!-- Budget Cards Grid -->
+      <div class="budget-grid mt-24">
+        @if (budgets.length > 0) {
+          @for (budget of budgets; track budget.id) {
+            <div class="fin-card budget-card">
+              <div class="card-top">
+                <div class="cat-badge">
+                  <span class="cat-icon">🎯</span>
+                  <h3 class="cat-name">{{ budget.categoryName }}</h3>
+                </div>
+                <div class="action-btns">
+                  <button class="btn-icon-subtle" (click)="openEditBudgetModal(budget)" title="Edit Budget">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                  </button>
+                  <button class="btn-icon-subtle text-danger" (click)="deleteBudget(budget.id)" title="Delete Budget">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="budget-amounts">
+                <div>
+                  <span class="amt-lbl">Spent</span>
+                  <span class="amt-val spent">{{ storage.currency() }}{{ budget.spentAmount }}</span>
+                </div>
+                <div class="text-right">
+                  <span class="amt-lbl">Budget</span>
+                  <span class="amt-val">{{ storage.currency() }}{{ budget.amount }}</span>
+                </div>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="progress-track">
+                <div class="progress-bar"
+                     [style.width.%]="getProgressWidth(budget.percentageUsed)"
+                     [class.progress-danger]="budget.percentageUsed >= 100"
+                     [class.progress-warning]="budget.percentageUsed >= 80 && budget.percentageUsed < 100">
+                </div>
+              </div>
+
+              <div class="card-bottom">
+                <span class="pct-text"
+                      [class.text-danger]="budget.percentageUsed >= 100"
+                      [class.text-warning]="budget.percentageUsed >= 80 && budget.percentageUsed < 100">
+                  {{ budget.percentageUsed }}% Used
+                </span>
+                <span class="rem-text">
+                  {{ storage.currency() }}{{ budget.remainingAmount >= 0 ? budget.remainingAmount : 0 }} left
+                </span>
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="fin-card col-span-all empty-box">
+            <div class="empty-icon">📊</div>
+            <h3>No Budgets Set For This Month</h3>
+            <p>Set a spending goal for your categories to prevent overspending.</p>
+            <button class="btn btn-primary mt-12" (click)="openAddBudgetModal()">Create First Budget</button>
+          </div>
+        }
+      </div>
+
+      <!-- Add/Edit Budget Modal -->
+      @if (showModal) {
+        <div class="modal-backdrop" (click)="closeModal()">
+          <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <h3 class="modal-title">{{ editingBudget ? 'Edit Category Budget' : 'Set Category Budget' }}</h3>
+              <button class="btn-close" (click)="closeModal()">✕</button>
+            </div>
+
+            <form [formGroup]="budgetForm" (ngSubmit)="saveBudget()" class="modal-body">
+              <div class="form-group">
+                <label class="form-label">Expense Category</label>
+                <select class="form-control" formControlName="categoryId">
+                  <option [ngValue]="null" disabled>Select Expense Category</option>
+                  @for (cat of expenseCategories; track cat.id) {
+                    <option [value]="cat.id">{{ cat.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Budget Month</label>
+                <input type="month" class="form-control" formControlName="budgetMonth">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Budget Amount ({{ storage.currency() }})</label>
+                <input type="number" step="0.01" min="1" placeholder="e.g. 5000" class="form-control" formControlName="amount">
+              </div>
+
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" [disabled]="budgetForm.invalid">Save Budget</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      }
+    </div>
+  `,
+  styles: [`
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .crumb-active {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .page-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+
+    .month-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .month-selector {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .selector-lbl {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .month-input {
+      height: 40px;
+      padding: 6px 12px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .budget-summary-badge {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.9rem;
+      color: var(--text-main);
+    }
+
+    .budget-summary-badge .sep {
+      color: var(--border-light);
+    }
+
+    .budget-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .mt-24 {
+      margin-top: 24px;
+    }
+
+    .budget-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cat-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cat-icon {
+      font-size: 1.25rem;
+    }
+
+    .cat-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-icon-subtle {
+      background: none;
+      border: none;
+      padding: 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-icon-subtle:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    .budget-amounts {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .amt-lbl {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .amt-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .amt-val.spent {
+      color: var(--color-danger);
+    }
+
+    .progress-track {
+      height: 8px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background-color: var(--color-success);
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .progress-warning {
+      background-color: var(--color-warning);
+    }
+
+    .progress-danger {
+      background-color: var(--color-danger);
+    }
+
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .pct-text {
+      color: var(--color-success);
+    }
+
+    .rem-text {
+      color: var(--text-muted);
+    }
+
+    .col-span-all {
+      grid-column: 1 / -1;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 48px 24px;
+    }
+
+    .empty-icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+    }
+
+    .mt-12 {
+      margin-top: 12px;
+    }
+
+    .text-danger {
+      color: var(--color-danger) !important;
+    }
+
+    .text-warning {
+      color: var(--color-warning) !important;
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    .modal-header {
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .btn-close {
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: var(--text-light);
+    }
+
+    .modal-body {
+      padding: 24px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 24px;
+    }
+  `]
+})
+export class BudgetComponent implements OnInit {
+  private budgetService = inject(BudgetService);
+  private categoryService = inject(CategoryService);
+  private fb = inject(FormBuilder);
+  public storage = inject(StorageService);
+
+  public budgets: BudgetResponse[] = [];
+  public expenseCategories: CategoryResponse[] = [];
+  public selectedMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+
+  public totalAllocated = 0;
+  public totalSpent = 0;
+
+  public showModal = false;
+  public editingBudget: BudgetResponse | null = null;
+  public budgetForm!: FormGroup;
+
+  ngOnInit(): void {
+    this.initForm();
+    this.loadCategories();
+    this.loadBudgets();
+  }
+
+  private initForm(): void {
+    this.budgetForm = this.fb.group({
+      categoryId: [null, Validators.required],
+      budgetMonth: [this.selectedMonth, Validators.required],
+      amount: [null, [Validators.required, Validators.min(1)]]
+    });
+  }
+
+  public loadCategories(): void {
+    this.categoryService.getCategories('EXPENSE', true).subscribe({
+      next: (res) => {
+        if (res.status === 'SUCCESS' && res.response) {
+          this.expenseCategories = res.response;
+        }
+      }
+    });
+  }
+
+  public loadBudgets(): void {
+    const monthParam = `${this.selectedMonth}-01`;
+    this.budgetService.getBudgets(monthParam).subscribe({
+      next: (res) => {
+        if (res.status === 'SUCCESS' && res.response) {
+          this.budgets = res.response;
+          this.calculateTotals();
+        }
+      }
+    });
+  }
+
+  private calculateTotals(): void {
+    this.totalAllocated = this.budgets.reduce((acc, b) => acc + Number(b.amount || 0), 0);
+    this.totalSpent = this.budgets.reduce((acc, b) => acc + Number(b.spentAmount || 0), 0);
+  }
+
+  public getProgressWidth(pct: number): number {
+    return Math.min(Math.max(pct || 0, 0), 100);
+  }
+
+  public openAddBudgetModal(): void {
+    this.editingBudget = null;
+    this.budgetForm.reset({
+      categoryId: this.expenseCategories[0]?.id || null,
+      budgetMonth: this.selectedMonth,
+      amount: null
+    });
+    this.showModal = true;
+  }
+
+  public openEditBudgetModal(b: BudgetResponse): void {
+    this.editingBudget = b;
+    this.budgetForm.patchValue({
+      categoryId: b.categoryId,
+      budgetMonth: b.budgetMonth.slice(0, 7),
+      amount: b.amount
+    });
+    this.showModal = true;
+  }
+
+  public closeModal(): void {
+    this.showModal = false;
+    this.editingBudget = null;
+  }
+
+  public saveBudget(): void {
+    if (this.budgetForm.invalid) return;
+
+    const val = this.budgetForm.value;
+    const req = {
+      categoryId: Number(val.categoryId),
+      budgetMonth: `${val.budgetMonth}-01`,
+      amount: Number(val.amount)
+    };
+
+    if (this.editingBudget) {
+      this.budgetService.updateBudget(this.editingBudget.id, req).subscribe({
+        next: () => {
+          this.closeModal();
+          this.loadBudgets();
+        }
+      });
+    } else {
+      this.budgetService.createBudget(req).subscribe({
+        next: () => {
+          this.closeModal();
+          this.loadBudgets();
+        }
+      });
+    }
+  }
+
+  public deleteBudget(id: number): void {
+    if (confirm('Are you sure you want to remove this budget?')) {
+      this.budgetService.deleteBudget(id).subscribe({
+        next: () => this.loadBudgets()
+      });
+    }
+  }
+}
