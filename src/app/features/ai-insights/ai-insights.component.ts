@@ -1,8 +1,9 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject, AfterViewChecked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AiService } from '../../core/services/ai.service';
 import { StorageService } from '../../core/services/storage.service';
+import { ToastService } from '../../core/services/toast.service';
 import { AiInsightResponse, AiRecommendation } from '../../core/models/ai.models';
 
 interface ChatMessage {
@@ -22,14 +23,14 @@ interface ChatMessage {
       <div class="breadcrumb">
         <span class="crumb-root">Home</span>
         <span class="crumb-sep">/</span>
-        <span class="crumb-active">AI Financial Assistant</span>
+        <span class="crumb-active">AI Financial Copilot</span>
       </div>
 
       <!-- Header -->
       <div class="page-header-row">
         <div>
           <h1 class="page-title">FinOps AI Assistant</h1>
-          <p class="page-subtitle">ChatGPT-powered personal financial intelligence, automated expense analysis, and personalized saving recommendations.</p>
+          <p class="page-subtitle">Personalized AI financial intelligence, automated expense analysis, and proactive saving recommendations.</p>
         </div>
       </div>
 
@@ -43,7 +44,7 @@ interface ChatMessage {
             </div>
             <div>
               <h3 class="chat-title">FinOps Financial Copilot</h3>
-              <p class="chat-status"><span class="status-dot"></span> Online & analyzing your real-time data</p>
+              <p class="chat-status"><span class="status-dot"></span> Online & contextualized with your data</p>
             </div>
           </div>
 
@@ -64,7 +65,7 @@ interface ChatMessage {
               @if (msg.suggestedFollowUps && msg.suggestedFollowUps.length > 0) {
                 <div class="suggested-pills">
                   @for (followUp of msg.suggestedFollowUps; track followUp) {
-                    <button class="pill-btn" (click)="sendPrompt(followUp)">
+                    <button type="button" class="pill-btn" (click)="sendPrompt(followUp)">
                       {{ followUp }}
                     </button>
                   }
@@ -86,20 +87,20 @@ interface ChatMessage {
 
           <!-- Quick Suggestion Prompts -->
           <div class="quick-prompts">
-            <button class="quick-btn" (click)="sendPrompt('How can I save more this month?')">💡 How can I save more?</button>
-            <button class="quick-btn" (click)="sendPrompt('What are my biggest expenses?')">📊 Analyze biggest expenses</button>
-            <button class="quick-btn" (click)="sendPrompt('Am I within my spending limit?')">🛡️ Check limit status</button>
+            <button type="button" class="quick-btn" (click)="sendPrompt('How can I save more this month?')">💡 How can I save more?</button>
+            <button type="button" class="quick-btn" (click)="sendPrompt('What are my biggest expenses?')">📊 Analyze biggest expenses</button>
+            <button type="button" class="quick-btn" (click)="sendPrompt('Am I within my spending limit?')">🛡️ Check limit status</button>
           </div>
 
           <!-- Chat Input -->
           <div class="chat-input-row">
             <input type="text"
                    placeholder="Ask anything about your income, expenses, budgets..."
-                   class="chat-input"
+                   class="form-control chat-input"
                    [(ngModel)]="userInput"
                    (keyup.enter)="sendMessage()"
                    [disabled]="loading">
-            <button class="btn btn-primary btn-send" (click)="sendMessage()" [disabled]="!userInput.trim() || loading">
+            <button type="button" class="btn btn-primary btn-send" (click)="sendMessage()" [disabled]="!userInput.trim() || loading">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <line x1="22" y1="2" x2="11" y2="13"></line>
                 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -169,22 +170,9 @@ interface ChatMessage {
     </div>
   `,
   styles: [`
-    .breadcrumb {
+    .ai-page {
       display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    .crumb-active {
-      color: var(--text-main);
-      font-weight: 600;
-    }
-
-    .page-header-row {
-      margin-bottom: 24px;
+      flex-direction: column;
     }
 
     .ai-grid {
@@ -203,7 +191,7 @@ interface ChatMessage {
 
     .chat-header {
       padding: 16px 20px;
-      background: #ffffff;
+      background: var(--bg-surface);
       border-bottom: 1px solid var(--border-light);
       display: flex;
       align-items: center;
@@ -213,13 +201,14 @@ interface ChatMessage {
     .ai-avatar-badge {
       width: 40px;
       height: 40px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+      border-radius: var(--radius-md);
+      background: var(--brand-primary);
       color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 1.2rem;
+      flex-shrink: 0;
     }
 
     .chat-title {
@@ -250,7 +239,7 @@ interface ChatMessage {
       display: flex;
       flex-direction: column;
       gap: 16px;
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
     }
 
     .message-row {
@@ -273,7 +262,7 @@ interface ChatMessage {
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: #2563eb;
+      background: var(--brand-primary);
       color: #ffffff;
       display: flex;
       align-items: center;
@@ -284,19 +273,19 @@ interface ChatMessage {
 
     .message-bubble {
       padding: 12px 16px;
-      border-radius: 14px;
+      border-radius: var(--radius-lg);
       font-size: 0.88rem;
       line-height: 1.5;
     }
 
     .bubble-user {
-      background-color: #0b1528;
+      background-color: var(--brand-primary);
       color: #ffffff;
       border-bottom-right-radius: 2px;
     }
 
     .bubble-ai {
-      background-color: #ffffff;
+      background-color: var(--bg-surface);
       color: var(--text-main);
       border: 1px solid var(--border-light);
       border-bottom-left-radius: 2px;
@@ -319,20 +308,21 @@ interface ChatMessage {
     }
 
     .pill-btn {
-      background: #ffffff;
+      background: var(--bg-surface);
       border: 1px solid var(--border-light);
       padding: 6px 12px;
-      border-radius: 999px;
+      border-radius: var(--radius-full);
       font-size: 0.78rem;
       font-weight: 600;
-      color: #2563eb;
+      color: var(--brand-primary);
       cursor: pointer;
       box-shadow: var(--shadow-subtle);
+      transition: all var(--transition-fast);
     }
 
     .pill-btn:hover {
-      background: #eff6ff;
-      border-color: #bfdbfe;
+      background: var(--bg-surface-hover);
+      border-color: var(--brand-primary);
     }
 
     .typing-bubble {
@@ -344,14 +334,14 @@ interface ChatMessage {
     .typing-dot {
       width: 6px;
       height: 6px;
-      background: #94a3b8;
+      background: var(--text-muted);
       border-radius: 50%;
       animation: pulse 1s infinite;
     }
 
     .quick-prompts {
       padding: 10px 16px;
-      background: #ffffff;
+      background: var(--bg-surface);
       border-top: 1px solid var(--border-light);
       display: flex;
       gap: 8px;
@@ -359,25 +349,26 @@ interface ChatMessage {
     }
 
     .quick-btn {
-      background: #f1f5f9;
-      border: 1px solid transparent;
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-light);
       padding: 6px 12px;
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       font-size: 0.78rem;
       font-weight: 600;
       color: var(--text-secondary);
       white-space: nowrap;
       cursor: pointer;
+      transition: all var(--transition-fast);
     }
 
     .quick-btn:hover {
-      background: #e2e8f0;
+      background: var(--bg-surface-hover);
       color: var(--text-main);
     }
 
     .chat-input-row {
       padding: 14px 16px;
-      background: #ffffff;
+      background: var(--bg-surface);
       border-top: 1px solid var(--border-light);
       display: flex;
       gap: 10px;
@@ -385,23 +376,13 @@ interface ChatMessage {
 
     .chat-input {
       flex: 1;
-      height: 44px;
-      padding: 8px 16px;
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
-      font-size: 0.88rem;
-      outline: none;
-    }
-
-    .chat-input:focus {
-      border-color: var(--brand-blue);
+      height: 42px;
     }
 
     .btn-send {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       padding: 0;
-      border-radius: 12px;
     }
 
     .insights-summary {
@@ -418,9 +399,9 @@ interface ChatMessage {
     }
 
     .stat-box {
-      background: #f8fafc;
+      background: var(--bg-surface-subtle);
       padding: 12px 16px;
-      border-radius: 10px;
+      border-radius: var(--radius-md);
       border: 1px solid var(--border-light);
     }
 
@@ -435,10 +416,6 @@ interface ChatMessage {
       font-size: 1.25rem;
       font-weight: 800;
       color: var(--text-main);
-    }
-
-    .text-success {
-      color: var(--color-success);
     }
 
     .mt-16 {
@@ -457,19 +434,19 @@ interface ChatMessage {
 
     .insight-item-box {
       padding: 12px 14px;
-      border-radius: 8px;
-      border-left: 4px solid #cbd5e1;
-      background: #f8fafc;
+      border-radius: var(--radius-sm);
+      border-left: 4px solid var(--border-input);
+      background: var(--bg-surface-subtle);
     }
 
     .insight-item-box.success {
       border-left-color: var(--color-success);
-      background: #f0fdf4;
+      background: var(--color-success-bg);
     }
 
     .insight-item-box.warning {
       border-left-color: var(--color-warning);
-      background: #fffbeb;
+      background: var(--color-warning-bg);
     }
 
     .item-title {
@@ -491,9 +468,9 @@ interface ChatMessage {
     }
 
     .rec-card {
-      background: #f8fafc;
-      border: 1px solid var(--border-card);
-      border-radius: 12px;
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
       padding: 14px 16px;
     }
 
@@ -508,22 +485,25 @@ interface ChatMessage {
       font-size: 0.7rem;
       font-weight: 700;
       padding: 2px 8px;
-      border-radius: 999px;
+      border-radius: var(--radius-full);
     }
 
     .badge-high {
-      background: #fee2e2;
-      color: #991b1b;
+      background: var(--color-danger-bg);
+      color: var(--color-danger-text);
+      border: 1px solid var(--color-danger-border);
     }
 
     .badge-medium {
-      background: #fef3c7;
-      color: #92400e;
+      background: var(--color-warning-bg);
+      color: var(--color-warning-text);
+      border: 1px solid var(--color-warning-border);
     }
 
     .badge-low {
-      background: #e0e7ff;
-      color: #3730a3;
+      background: var(--color-info-bg);
+      color: var(--color-info-text);
+      border: 1px solid var(--color-info-border);
     }
 
     .rec-savings {
@@ -556,9 +536,12 @@ interface ChatMessage {
     }
   `]
 })
-export class AiInsightsComponent implements OnInit {
+export class AiInsightsComponent implements OnInit, AfterViewChecked {
   private aiService = inject(AiService);
   public storage = inject(StorageService);
+  private toast = inject(ToastService);
+
+  @ViewChild('chatScroll') private chatScrollContainer!: ElementRef;
 
   public messages: ChatMessage[] = [];
   public userInput = '';
@@ -566,6 +549,7 @@ export class AiInsightsComponent implements OnInit {
 
   public insights: AiInsightResponse | null = null;
   public recommendations: AiRecommendation[] = [];
+  private shouldScroll = false;
 
   ngOnInit(): void {
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -578,6 +562,21 @@ export class AiInsightsComponent implements OnInit {
 
     this.loadInsights();
     this.loadRecommendations();
+  }
+
+  ngAfterViewChecked(): void {
+    if (this.shouldScroll) {
+      this.scrollToBottom();
+      this.shouldScroll = false;
+    }
+  }
+
+  private scrollToBottom(): void {
+    try {
+      this.chatScrollContainer.nativeElement.scrollTop = this.chatScrollContainer.nativeElement.scrollHeight;
+    } catch {
+      // Ignore if element not rendered
+    }
   }
 
   public loadInsights(): void {
@@ -615,7 +614,7 @@ export class AiInsightsComponent implements OnInit {
       text: promptText,
       timestamp: now
     });
-
+    this.shouldScroll = true;
     this.loading = true;
 
     this.aiService.chat({ message: promptText }).subscribe({
@@ -629,6 +628,7 @@ export class AiInsightsComponent implements OnInit {
             timestamp: aiTime,
             suggestedFollowUps: res.response.suggestedFollowUps
           });
+          this.shouldScroll = true;
         }
       },
       error: () => {
@@ -639,6 +639,7 @@ export class AiInsightsComponent implements OnInit {
           text: 'I am temporarily unable to connect to ChatGPT. Please verify your OpenAI API key or check back shortly.',
           timestamp: aiTime
         });
+        this.shouldScroll = true;
       }
     });
   }

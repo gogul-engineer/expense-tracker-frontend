@@ -15,8 +15,11 @@ export class StorageService {
   public currentUser = signal<UserProfile | null>(this.getUser());
   public isAuthenticated = signal<boolean>(!!this.getAccessToken());
   public currency = signal<string>(this.getCurrency());
+  public theme = signal<'light' | 'dark'>(this.getTheme());
 
-  constructor() {}
+  constructor() {
+    this.applyTheme(this.theme());
+  }
 
   // Access Token
   public setAccessToken(token: string): void {
@@ -63,13 +66,31 @@ export class StorageService {
     return localStorage.getItem(this.CURRENCY_KEY) || '₹';
   }
 
-  // Theme
+  // Theme System
   public setTheme(theme: 'light' | 'dark'): void {
     localStorage.setItem(this.THEME_KEY, theme);
+    this.theme.set(theme);
+    this.applyTheme(theme);
   }
 
-  public getTheme(): string {
-    return localStorage.getItem(this.THEME_KEY) || 'light';
+  public toggleTheme(): void {
+    const next = this.theme() === 'light' ? 'dark' : 'light';
+    this.setTheme(next);
+  }
+
+  public getTheme(): 'light' | 'dark' {
+    const stored = localStorage.getItem(this.THEME_KEY);
+    if (stored === 'dark' || stored === 'light') return stored;
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+    return 'light';
+  }
+
+  private applyTheme(theme: 'light' | 'dark'): void {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
   }
 
   // Clear all session on logout

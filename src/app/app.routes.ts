@@ -39,6 +39,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/transactions/transactions.component').then(m => m.TransactionsComponent)
       },
       {
+        path: 'categories',
+        loadComponent: () => import('./features/categories/categories.component').then(m => m.CategoriesComponent)
+      },
+      {
         path: 'budget',
         loadComponent: () => import('./features/budget/budget.component').then(m => m.BudgetComponent)
       },
@@ -61,6 +65,10 @@ export const routes: Routes = [
       {
         path: 'profile',
         loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
+      },
+      {
+        path: 'admin',
+        loadComponent: () => import('./features/admin/admin.component').then(m => m.AdminComponent)
       }
     ]
   },

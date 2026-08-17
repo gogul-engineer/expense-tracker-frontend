@@ -81,7 +81,7 @@ import { SpendingLimitBannerComponent } from '../../shared/components/spending-l
 
         <app-metric-card
           label="Transactions"
-          [value]="(dashboardData?.recentTransactions?.length || 0) + 240"
+          [value]="dashboardData?.recentTransactions?.length || 0"
           [isAmount]="false"
           trendText="This Month"
           trendType="neutral"

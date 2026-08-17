@@ -4,238 +4,218 @@ import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } 
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { StorageService } from '../../../core/services/storage.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { UserService } from '../../../core/services/user.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterModule],
   template: `
-    <div class="auth-wrapper">
-      <!-- Left Hero Banner -->
-      <div class="hero-section">
-        <div class="hero-brand">
-          <div class="brand-badge">SF</div>
-          <div>
-            <h3 class="brand-name">FinOps</h3>
-            <p class="brand-tag">AI Powered Finance</p>
+    <div class="auth-page">
+      <!-- Theme Switcher in Auth Navbar -->
+      <div class="auth-topbar">
+        <div class="auth-brand-logo">
+          <div class="logo-icon">
+            <img src="logo.png" alt="FinOps Logo" style="width: 28px; height: 28px; object-fit: contain;" onerror="this.style.display='none'">
           </div>
+          <span class="logo-text">FinOps</span>
         </div>
-
-        <div class="hero-content">
-          <h1 class="hero-title">
-            Welcome Back<br>
-            <span class="hero-highlight">Manage Your Finances</span>
-          </h1>
-          <p class="hero-desc">
-            Securely access your account and continue tracking your income, expenses and financial goals with AI-powered insights.
-          </p>
-
-          <div class="feature-list">
-            <div class="feature-item">
-              <div class="feature-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                </svg>
-              </div>
-              <div>
-                <h4 class="feature-title">Bank-Level Security</h4>
-                <p class="feature-text">Your financial data is protected with enterprise-grade security.</p>
-              </div>
-            </div>
-
-            <div class="feature-item">
-              <div class="feature-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                </svg>
-              </div>
-              <div>
-                <h4 class="feature-title">AI Smart Insights</h4>
-                <p class="feature-text">Get personalized spending analytics and recommendations.</p>
-              </div>
-            </div>
-
-            <div class="feature-item">
-              <div class="feature-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                </svg>
-              </div>
-              <div>
-                <h4 class="feature-title">Track Your Growth</h4>
-                <p class="feature-text">Monitor savings, investments and monthly financial progress.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Decorative Card Preview -->
-        <div class="preview-card-container">
-          <div class="preview-stat-card">
-            <span class="preview-card-lbl">Dashboard</span>
-            <span class="preview-card-title">Total Balance</span>
-            <span class="preview-card-val">{{ storage.currency() }}1,25,430</span>
-            <span class="preview-card-growth">▲ 8.25%</span>
-          </div>
-
-          <div class="preview-debit-card">
-            <div class="debit-card-top">
-              <span class="debit-logo">SF</span>
-              <div class="chip"></div>
-            </div>
-            <span class="card-num">**** **** **** 7890</span>
-          </div>
-        </div>
+        <button type="button" class="btn-theme-toggle" (click)="storage.toggleTheme()" [title]="storage.theme() === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'">
+          @if (storage.theme() === 'light') {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          } @else {
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          }
+        </button>
       </div>
 
-      <!-- Right Form Section -->
-      <div class="form-section">
-        <div class="form-container">
+      <div class="auth-card-wrapper">
+        <div class="auth-card">
           @if (step === 'CREDENTIALS') {
-            <div class="form-header">
-              <h2 class="auth-title">Sign In</h2>
-              <p class="auth-subtitle">Welcome back! Please login to your account.</p>
+            <!-- Step 1: Email & Password -->
+            <div class="auth-header">
+              <h1 class="auth-title">Sign in</h1>
+              <p class="auth-subtitle">to continue to your FinOps Account</p>
             </div>
 
             @if (errorMessage) {
               <div class="alert alert-danger">
-                {{ errorMessage }}
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>{{ errorMessage }}</span>
               </div>
             }
 
-            <form [formGroup]="loginForm" (ngSubmit)="onLoginSubmit()">
-              <!-- Email -->
+            <!-- Google OAuth Button -->
+            <button type="button" class="btn-google" (click)="loginWithGoogle()" [disabled]="loading">
+              <svg class="google-icon" width="18" height="18" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div class="auth-divider">
+              <span>or sign in with email</span>
+            </div>
+
+            <form [formGroup]="loginForm" (ngSubmit)="onLoginSubmit()" novalidate>
+              <!-- Email Input -->
               <div class="form-group">
+                <label class="form-label">Email address</label>
                 <div class="input-wrapper">
                   <span class="input-icon-left">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                      <polyline points="22,6 12,13 2,6"></polyline>
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                      <polyline points="22,6 12,13 2,6"/>
                     </svg>
                   </span>
                   <input type="email"
-                         placeholder="Email Address"
+                         placeholder="name@example.com"
                          class="form-control has-icon-left"
-                         formControlName="email">
+                         [class.is-invalid]="loginForm.get('email')?.touched && loginForm.get('email')?.invalid"
+                         formControlName="email"
+                         autocomplete="email">
                 </div>
+                @if (loginForm.get('email')?.touched && loginForm.get('email')?.errors) {
+                  <span class="field-error">
+                    @if (loginForm.get('email')?.errors?.['required']) { Email is required }
+                    @else if (loginForm.get('email')?.errors?.['email']) { Please enter a valid email address }
+                  </span>
+                }
               </div>
 
-              <!-- Password -->
+              <!-- Password Input -->
               <div class="form-group">
+                <div class="label-with-action">
+                  <label class="form-label">Password</label>
+                </div>
                 <div class="input-wrapper">
                   <span class="input-icon-left">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                     </svg>
                   </span>
                   <input [type]="showPassword ? 'text' : 'password'"
-                         placeholder="Password"
+                         placeholder="Enter your password"
                          class="form-control has-icon-left has-icon-right"
-                         formControlName="password">
+                         [class.is-invalid]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid"
+                         formControlName="password"
+                         autocomplete="current-password">
                   <button type="button"
                           class="input-icon-right"
-                          (click)="showPassword = !showPassword">
-                    <svg *ngIf="!showPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                      <circle cx="12" cy="12" r="3"></circle>
-                    </svg>
-                    <svg *ngIf="showPassword" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                      <line x1="1" y1="1" x2="23" y2="23"></line>
-                    </svg>
+                          (click)="showPassword = !showPassword"
+                          [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+                    @if (!showPassword) {
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                      </svg>
+                    } @else {
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                      </svg>
+                    }
                   </button>
                 </div>
+                @if (loginForm.get('password')?.touched && loginForm.get('password')?.errors) {
+                  <span class="field-error">Password is required</span>
+                }
               </div>
 
-              <!-- Options Row -->
-              <div class="options-row">
-                <label class="remember-label">
-                  <input type="checkbox" formControlName="rememberMe">
-                  <span>Remember Me</span>
-                </label>
-                <a href="javascript:void(0)" class="forgot-link">Forgot Password?</a>
-              </div>
-
-              <!-- Sign In Button -->
+              <!-- Submit Button -->
               <button type="submit"
-                      class="btn btn-auth-submit"
+                      class="btn btn-primary btn-block"
                       [disabled]="loginForm.invalid || loading">
-                <span>{{ loading ? 'Authenticating...' : 'Sign In' }}</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <line x1="5" y1="12" x2="19" y2="12"></line>
-                  <polyline points="12 5 19 12 12 19"></polyline>
-                </svg>
+                @if (loading) {
+                  <span class="btn-spinner"></span>
+                  <span>Sending verification code...</span>
+                } @else {
+                  <span>Next</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                }
               </button>
             </form>
 
-            <div class="divider">
-              <span>or continue with</span>
-            </div>
-
-            <!-- Social Logins -->
-            <div class="social-grid">
-              <button type="button" class="btn-social" (click)="loginWithGoogle()">
-                <svg width="18" height="18" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"/>
-                  <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
-                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-                </svg>
-                Google
-              </button>
-
-              <button type="button" class="btn-social">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.37c.62-.76 1.05-1.82.93-2.87-1 .04-2.19.67-2.88 1.48-.56.64-1.06 1.71-.92 2.74 1.11.08 2.24-.59 2.87-1.35z"/>
-                </svg>
-                Apple
-              </button>
-            </div>
-
-            <div class="auth-switch">
-              <span>Don't have an account? </span>
-              <a routerLink="/signup" class="switch-link">Create Account</a>
+            <!-- Bottom Links -->
+            <div class="auth-footer-text">
+              <span>Don't have an account?</span>
+              <a routerLink="/signup" class="link-primary">Create account</a>
             </div>
           } @else {
-            <!-- Step 2: 2FA OTP Verification -->
-            <div class="form-header">
-              <div class="otp-badge-icon">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            <!-- Step 2: 2FA OTP Screen -->
+            <div class="auth-header text-center">
+              <div class="otp-security-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                 </svg>
               </div>
-              <h2 class="auth-title">Two-Factor Authentication</h2>
+              <h1 class="auth-title">2-Step Verification</h1>
               <p class="auth-subtitle">
-                Enter the 6-digit verification code sent to <br>
-                <strong>{{ pendingEmail }}</strong>
+                To help keep your account safe, enter the 6-digit code sent to<br>
+                <strong class="text-highlight">{{ pendingEmail }}</strong>
               </p>
             </div>
 
             @if (errorMessage) {
-              <div class="alert alert-danger">{{ errorMessage }}</div>
+              <div class="alert alert-danger">
+                <span>{{ errorMessage }}</span>
+              </div>
             }
 
-            <form [formGroup]="otpForm" (ngSubmit)="onOtpSubmit()">
+            <form [formGroup]="otpForm" (ngSubmit)="onOtpSubmit()" novalidate>
               <div class="form-group">
-                <label class="form-label">6-Digit Security Code</label>
+                <label class="form-label text-center">Enter 6-digit code</label>
                 <input type="text"
+                       inputmode="numeric"
                        maxlength="6"
                        placeholder="••••••"
                        class="form-control otp-input"
-                       formControlName="otp">
+                       [class.is-invalid]="otpForm.get('otp')?.touched && otpForm.get('otp')?.invalid"
+                       formControlName="otp"
+                       autofocus>
+                @if (otpForm.get('otp')?.touched && otpForm.get('otp')?.errors) {
+                  <span class="field-error text-center">Please enter a valid 6-digit verification code</span>
+                }
               </div>
 
               <button type="submit"
-                      class="btn btn-auth-submit"
+                      class="btn btn-primary btn-block"
                       [disabled]="otpForm.invalid || loading">
-                <span>{{ loading ? 'Verifying...' : 'Verify & Continue' }}</span>
+                @if (loading) {
+                  <span class="btn-spinner"></span>
+                  <span>Verifying code...</span>
+                } @else {
+                  <span>Verify & Sign In</span>
+                }
               </button>
 
-              <div class="back-action">
-                <button type="button" class="btn-link" (click)="step = 'CREDENTIALS'">
-                  ← Back to Login
+              <div class="otp-actions">
+                <button type="button" class="btn-clean-link" (click)="step = 'CREDENTIALS'">
+                  ← Back to email sign in
                 </button>
               </div>
             </form>
@@ -245,382 +225,237 @@ import { StorageService } from '../../../core/services/storage.service';
     </div>
   `,
   styles: [`
-    .auth-wrapper {
+    .auth-page {
       min-height: 100vh;
       display: flex;
-      background-color: #ffffff;
-    }
-
-    .hero-section {
-      flex: 1;
-      background: linear-gradient(145deg, #f8faff 0%, #edf2f9 100%);
-      padding: 60px 80px;
-      display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      background-color: var(--bg-app);
       position: relative;
     }
 
-    .hero-brand {
+    .auth-topbar {
+      padding: 20px 32px;
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 12px;
     }
 
-    .brand-badge {
-      width: 44px;
-      height: 44px;
-      background: #0b1528;
+    .auth-brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background-color: var(--brand-primary);
       color: #ffffff;
-      font-size: 1.25rem;
-      font-weight: 800;
-      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
-    .brand-name {
-      font-size: 1.3rem;
+    .logo-text {
+      font-size: 1.25rem;
       font-weight: 800;
-      color: #0b1528;
-      line-height: 1.1;
-    }
-
-    .brand-tag {
-      font-size: 0.75rem;
-      color: #64748b;
-    }
-
-    .hero-content {
-      max-width: 480px;
-      margin: 40px 0;
-    }
-
-    .hero-title {
-      font-size: 2.5rem;
-      font-weight: 800;
-      color: #0b1528;
-      line-height: 1.2;
+      color: var(--text-main);
       letter-spacing: -0.03em;
-      margin-bottom: 16px;
     }
 
-    .hero-highlight {
-      color: #2563eb;
-    }
-
-    .hero-desc {
-      color: #64748b;
-      font-size: 1rem;
-      line-height: 1.6;
-      margin-bottom: 36px;
-    }
-
-    .feature-list {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    .feature-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-    }
-
-    .feature-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: #ffffff;
-      color: #2563eb;
+    .btn-theme-toggle {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
-      flex-shrink: 0;
+      cursor: pointer;
+      box-shadow: var(--shadow-subtle);
+      transition: all var(--transition-fast);
     }
 
-    .feature-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #0b1528;
+    .btn-theme-toggle:hover {
+      background: var(--bg-surface-hover);
+      color: var(--text-main);
     }
 
-    .feature-text {
-      font-size: 0.82rem;
-      color: #64748b;
-      margin-top: 2px;
-    }
-
-    .preview-card-container {
-      display: flex;
-      gap: 16px;
-      align-items: flex-end;
-    }
-
-    .preview-stat-card {
-      background: #ffffff;
-      padding: 16px 20px;
-      border-radius: 16px;
-      box-shadow: 0 10px 25px -4px rgba(15, 23, 42, 0.08);
-      display: flex;
-      flex-direction: column;
-      width: 170px;
-    }
-
-    .preview-card-lbl {
-      font-size: 0.72rem;
-      color: #94a3b8;
-    }
-
-    .preview-card-title {
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: #0b1528;
-    }
-
-    .preview-card-val {
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: #0b1528;
-      margin: 4px 0;
-    }
-
-    .preview-card-growth {
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: #10b981;
-    }
-
-    .preview-debit-card {
-      width: 220px;
-      height: 120px;
-      background: linear-gradient(135deg, #0b1528 0%, #1e3a8a 100%);
-      border-radius: 16px;
-      padding: 16px;
-      color: #ffffff;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 10px 25px -4px rgba(11, 21, 40, 0.2);
-    }
-
-    .debit-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .debit-logo {
-      font-weight: 800;
-      font-size: 0.9rem;
-    }
-
-    .chip {
-      width: 28px;
-      height: 20px;
-      background: #f8c050;
-      border-radius: 4px;
-    }
-
-    .card-num {
-      font-size: 0.82rem;
-      letter-spacing: 2px;
-      color: #cbd5e1;
-    }
-
-    .form-section {
+    .auth-card-wrapper {
       flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 60px 40px;
+      padding: 24px 16px 48px;
     }
 
-    .form-container {
+    .auth-card {
       width: 100%;
       max-width: 440px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-card);
+      border-radius: var(--radius-xl);
+      padding: 40px 36px;
+      box-shadow: var(--shadow-card);
+      animation: modalPop 0.25s ease-out;
     }
 
-    .form-header {
-      margin-bottom: 28px;
-    }
-
-    .auth-title {
-      font-size: 1.85rem;
-      font-weight: 800;
-      color: #0b1528;
-      margin-bottom: 6px;
-    }
-
-    .auth-subtitle {
-      font-size: 0.92rem;
-      color: #64748b;
-    }
-
-    .alert {
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      margin-bottom: 20px;
-    }
-
-    .alert-danger {
-      background: #fef2f2;
-      color: #991b1b;
-      border: 1px solid #fecaca;
-    }
-
-    .options-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    .auth-header {
       margin-bottom: 24px;
     }
 
-    .remember-label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: #475569;
-      cursor: pointer;
+    .auth-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      letter-spacing: -0.02em;
     }
 
-    .forgot-link {
-      font-size: 0.85rem;
-      color: #2563eb;
-      text-decoration: none;
+    .auth-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .text-highlight {
+      color: var(--text-main);
       font-weight: 600;
     }
 
-    .btn-auth-submit {
+    .btn-google {
       width: 100%;
-      height: 48px;
-      background-color: #0b1528;
-      color: #ffffff;
-      border-radius: 12px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      border: none;
+      height: 44px;
+      border: 1px solid var(--border-input);
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: var(--radius-md);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 12px;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(11, 21, 40, 0.2);
-      transition: all 0.2s;
+      transition: all var(--transition-fast);
+      box-shadow: var(--shadow-subtle);
     }
 
-    .btn-auth-submit:hover:not(:disabled) {
-      background-color: #162444;
-      transform: translateY(-1px);
+    .btn-google:hover:not(:disabled) {
+      background-color: var(--bg-surface-hover);
+      border-color: var(--border-light);
     }
 
-    .btn-auth-submit:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .divider {
+    .auth-divider {
       display: flex;
       align-items: center;
       text-align: center;
-      margin: 24px 0;
-      color: #94a3b8;
-      font-size: 0.82rem;
+      margin: 20px 0;
+      color: var(--text-muted);
+      font-size: 0.78rem;
     }
 
-    .divider::before, .divider::after {
+    .auth-divider::before, .auth-divider::after {
       content: '';
       flex: 1;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--border-light);
     }
 
-    .divider span {
+    .auth-divider span {
       padding: 0 12px;
     }
 
-    .social-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
+    .btn-block {
+      width: 100%;
+      height: 44px;
+      margin-top: 10px;
+      font-size: 0.92rem;
     }
 
-    .btn-social {
-      height: 44px;
-      border: 1px solid #e2e8f0;
-      background: #ffffff;
-      border-radius: 12px;
+    .btn-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .auth-footer-text {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: #0f172a;
-      cursor: pointer;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-      transition: all 0.15s;
+      gap: 6px;
     }
 
-    .btn-social:hover {
-      background: #f8fafc;
-      border-color: #cbd5e1;
-    }
-
-    .auth-switch {
-      text-align: center;
-      margin-top: 28px;
-      font-size: 0.88rem;
-      color: #64748b;
-    }
-
-    .switch-link {
-      color: #2563eb;
+    .link-primary {
+      color: var(--brand-primary);
       text-decoration: none;
-      font-weight: 700;
+      font-weight: 600;
     }
 
-    .otp-badge-icon {
+    .link-primary:hover {
+      text-decoration: underline;
+    }
+
+    .otp-security-icon {
       width: 56px;
       height: 56px;
-      border-radius: 16px;
-      background: #eff6ff;
-      color: #2563eb;
+      border-radius: var(--radius-full);
+      background-color: var(--brand-primary-subtle);
+      color: var(--brand-primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 16px;
+      margin: 0 auto 16px;
     }
 
     .otp-input {
-      letter-spacing: 8px;
-      font-size: 1.4rem;
-      font-weight: 800;
+      letter-spacing: 12px;
+      font-size: 1.5rem;
+      font-weight: 700;
       text-align: center;
-      height: 54px;
+      height: 52px;
     }
 
-    .back-action {
+    .otp-actions {
       text-align: center;
-      margin-top: 16px;
+      margin-top: 18px;
     }
 
-    .btn-link {
+    .btn-clean-link {
       background: none;
       border: none;
-      color: #2563eb;
+      color: var(--brand-primary);
+      font-size: 0.85rem;
       font-weight: 600;
-      font-size: 0.88rem;
       cursor: pointer;
     }
 
-    @media (max-width: 1024px) {
-      .hero-section {
-        display: none;
+    .btn-clean-link:hover {
+      text-decoration: underline;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .auth-card {
+        padding: 28px 20px;
+        border: none;
+        box-shadow: none;
+        background: transparent;
       }
     }
   `]
@@ -628,7 +463,9 @@ import { StorageService } from '../../../core/services/storage.service';
 export class LoginComponent implements OnInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
+  private userService = inject(UserService);
   public storage = inject(StorageService);
+  private toast = inject(ToastService);
   private router = inject(Router);
 
   public loginForm!: FormGroup;
@@ -642,17 +479,19 @@ export class LoginComponent implements OnInit {
   ngOnInit(): void {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
-      password: ['', Validators.required],
-      rememberMe: [false]
+      password: ['', Validators.required]
     });
 
     this.otpForm = this.fb.group({
-      otp: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6)]]
+      otp: ['', [Validators.required, Validators.minLength(6), Validators.maxLength(6), Validators.pattern('^[0-9]{6}$')]]
     });
   }
 
   public onLoginSubmit(): void {
-    if (this.loginForm.invalid) return;
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
 
     this.loading = true;
     this.errorMessage = '';
@@ -665,8 +504,9 @@ export class LoginComponent implements OnInit {
         if (res.status === 'SUCCESS') {
           this.pendingEmail = email;
           this.step = 'OTP';
+          this.toast.info('Verification code sent to your registered email.');
         } else {
-          this.errorMessage = res.message || 'Login failed';
+          this.errorMessage = res.message || 'Login failed.';
         }
       },
       error: (err) => {
@@ -677,7 +517,10 @@ export class LoginComponent implements OnInit {
   }
 
   public onOtpSubmit(): void {
-    if (this.otpForm.invalid) return;
+    if (this.otpForm.invalid) {
+      this.otpForm.markAllAsTouched();
+      return;
+    }
 
     this.loading = true;
     this.errorMessage = '';
@@ -687,9 +530,24 @@ export class LoginComponent implements OnInit {
       next: (res) => {
         this.loading = false;
         if (res.status === 'SUCCESS') {
-          this.router.navigate(['/dashboard']);
+          this.toast.success('Signed in successfully!');
+          // Fetch full profile info and sync storage
+          this.userService.getProfile().subscribe({
+            next: (profileRes) => {
+              if (profileRes.status === 'SUCCESS' && profileRes.response) {
+                this.storage.setUser({
+                  email: profileRes.response.email,
+                  fullName: profileRes.response.fullName,
+                  roles: profileRes.response.roles,
+                  authProvider: profileRes.response.authProvider
+                });
+              }
+              this.router.navigate(['/dashboard']);
+            },
+            error: () => this.router.navigate(['/dashboard'])
+          });
         } else {
-          this.errorMessage = res.message || 'OTP verification failed';
+          this.errorMessage = res.message || 'OTP verification failed.';
         }
       },
       error: (err) => {
@@ -700,14 +558,20 @@ export class LoginComponent implements OnInit {
   }
 
   public loginWithGoogle(): void {
+    this.loading = true;
+    this.errorMessage = '';
     this.authService.getGoogleAuthUrl().subscribe({
       next: (res) => {
         if (res.status === 'SUCCESS' && res.response?.url) {
           window.location.href = res.response.url;
+        } else {
+          this.loading = false;
+          this.errorMessage = 'Unable to generate Google login URL.';
         }
       },
       error: () => {
-        this.errorMessage = 'Unable to initialize Google login. Please try again.';
+        this.loading = false;
+        this.errorMessage = 'Unable to connect to Google OAuth service. Please try again.';
       }
     });
   }

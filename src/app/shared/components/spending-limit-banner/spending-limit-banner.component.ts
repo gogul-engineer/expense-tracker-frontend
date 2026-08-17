@@ -9,7 +9,7 @@ import { StorageService } from '../../../core/services/storage.service';
   imports: [CommonModule],
   template: `
     @if (status && status.configuredLimit > 0) {
-      <div class="limit-banner"
+      <div class="fin-card limit-banner"
            [class.warning]="status.warningTriggered && !status.limitReached"
            [class.danger]="status.limitReached || status.limitExceeded">
         <div class="banner-main">
@@ -77,32 +77,28 @@ import { StorageService } from '../../../core/services/storage.service';
   `,
   styles: [`
     .limit-banner {
-      background: var(--bg-surface);
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-card);
-      box-shadow: var(--shadow-card);
-      padding: 18px 24px;
+      padding: 16px 20px;
       margin-bottom: 24px;
       position: relative;
       overflow: hidden;
-      border-left: 5px solid var(--color-success);
+      border-left: 4px solid var(--color-success);
     }
 
     .limit-banner.warning {
       border-left-color: var(--color-warning);
-      background: #fffdf5;
+      background: var(--color-warning-bg);
     }
 
     .limit-banner.danger {
       border-left-color: var(--color-danger);
-      background: #fffafa;
+      background: var(--color-danger-bg);
     }
 
     .banner-main {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 16px;
       margin-bottom: 12px;
       flex-wrap: wrap;
     }
@@ -110,28 +106,29 @@ import { StorageService } from '../../../core/services/storage.service';
     .banner-icon-text {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
 
     .banner-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: #ecfdf5;
-      color: #059669;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: var(--color-success-bg);
+      color: var(--color-success);
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
 
     .warning .banner-icon {
-      background: #fffbeb;
-      color: #d97706;
+      background: var(--color-warning-bg);
+      color: var(--color-warning);
     }
 
     .danger .banner-icon {
-      background: #fef2f2;
-      color: #dc2626;
+      background: var(--color-danger-bg);
+      color: var(--color-danger);
     }
 
     .banner-title-row {
@@ -141,21 +138,21 @@ import { StorageService } from '../../../core/services/storage.service';
     }
 
     .banner-title {
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 700;
       color: var(--text-main);
     }
 
     .banner-message {
-      font-size: 0.84rem;
-      color: var(--text-secondary);
-      margin-top: 2px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 1px;
     }
 
     .banner-stats {
       display: flex;
       align-items: center;
-      gap: 18px;
+      gap: 16px;
     }
 
     .stat-item {
@@ -164,14 +161,14 @@ import { StorageService } from '../../../core/services/storage.service';
     }
 
     .stat-lbl {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--text-muted);
       font-weight: 600;
       text-transform: uppercase;
     }
 
     .stat-val {
-      font-size: 1rem;
+      font-size: 0.95rem;
       font-weight: 800;
       color: var(--text-main);
     }
@@ -185,25 +182,7 @@ import { StorageService } from '../../../core/services/storage.service';
     }
 
     .progress-track {
-      height: 7px;
-      background: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .progress-bar {
-      height: 100%;
-      background: var(--color-success);
-      border-radius: 999px;
-      transition: width 0.4s ease;
-    }
-
-    .progress-bar.progress-warning {
-      background: var(--color-warning);
-    }
-
-    .progress-bar.progress-danger {
-      background: var(--color-danger);
+      height: 6px;
     }
   `]
 })

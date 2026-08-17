@@ -1,15 +1,15 @@
-import { Component, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule } from '@angular/router';
 import { StorageService } from '../../../core/services/storage.service';
-import { AuthService } from '../../../core/services/auth.service';
 
 interface NavItem {
+  id: string;
   label: string;
   route: string;
-  icon: string;
   badge?: string;
-  badgeType?: 'gold' | 'green' | 'blue';
+  badgeType?: 'blue' | 'green' | 'amber';
+  adminOnly?: boolean;
 }
 
 @Component({
@@ -17,58 +17,136 @@ interface NavItem {
   standalone: true,
   imports: [CommonModule, RouterModule],
   template: `
-    <aside class="sidebar">
-      <!-- Brand Logo -->
+    <aside class="sidebar" [class.collapsed]="isCollapsed">
+      <!-- Brand Logo & Name -->
       <div class="brand">
-        <div class="brand-logo">SF</div>
-        <div class="brand-info">
-          <span class="brand-title">FinOps</span>
-          <span class="brand-subtitle">AI Powered Finance</span>
+        <div class="brand-logo-container" [title]="isCollapsed ? 'FinOps' : ''">
+          <img src="logo.png" alt="FinOps Logo" class="brand-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+          <div class="brand-logo-fallback" style="display: none;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
         </div>
+        @if (!isCollapsed) {
+          <div class="brand-info">
+            <span class="brand-title">FinOps</span>
+            <span class="brand-subtitle">Financial Intelligence</span>
+          </div>
+        }
       </div>
 
-      <!-- Navigation Links -->
+      <!-- Navigation Menu -->
       <nav class="nav-menu">
-        @for (item of navItems; track item.route) {
+        @for (item of filteredNavItems; track item.route) {
           <a [routerLink]="item.route"
              routerLinkActive="active"
-             class="nav-item">
-            <span class="nav-icon" [innerHTML]="item.icon"></span>
-            <span class="nav-label">{{ item.label }}</span>
-            @if (item.badge) {
-              <span class="nav-badge" [ngClass]="'badge-' + (item.badgeType || 'gold')">
-                {{ item.badge }}
-              </span>
+             class="nav-item"
+             [title]="isCollapsed ? item.label : ''"
+             (click)="onNavClick()">
+            
+            <span class="nav-icon">
+              @switch (item.id) {
+                @case ('dashboard') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                    <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                    <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+                  </svg>
+                }
+                @case ('transactions') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 16V4m0 0L3 8m4-4l4 4m6 4v12m0 0l4-4m-4 4l-4-4"></path>
+                  </svg>
+                }
+                @case ('categories') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                    <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                  </svg>
+                }
+                @case ('budgets') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <circle cx="12" cy="12" r="6"></circle>
+                    <circle cx="12" cy="12" r="2"></circle>
+                  </svg>
+                }
+                @case ('spending-limits') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                  </svg>
+                }
+                @case ('analytics') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                  </svg>
+                }
+                @case ('reports') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="12" y1="18" x2="12" y2="12"></line>
+                    <polyline points="9 15 12 18 15 15"></polyline>
+                  </svg>
+                }
+                @case ('ai-insights') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                }
+                @case ('profile') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                }
+                @case ('admin') {
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                  </svg>
+                }
+              }
+            </span>
+
+            @if (!isCollapsed) {
+              <span class="nav-label">{{ item.label }}</span>
+              @if (item.badge) {
+                <span class="nav-badge" [ngClass]="'badge-' + (item.badgeType || 'blue')">
+                  {{ item.badge }}
+                </span>
+              }
             }
           </a>
         }
       </nav>
 
-      <!-- User Profile Snippet & Logout -->
-      <div class="sidebar-footer">
-        <div class="user-pill">
-          <div class="user-avatar">
-            {{ getUserInitials() }}
-          </div>
-          <div class="user-details">
-            <span class="user-name">{{ storage.currentUser()?.fullName || 'Pushpanjali' }}</span>
-            <span class="user-role">{{ (storage.currentUser()?.roles?.[0] || 'ROLE_USER').replace('ROLE_', '') }}</span>
-          </div>
-          <button (click)="logout()" class="btn-logout" title="Sign out">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-          </button>
-        </div>
+      <!-- Collapse Toggle Button at bottom -->
+      <div class="sidebar-bottom">
+        <button type="button"
+                class="btn-collapse-toggle"
+                (click)="toggleCollapse.emit()"
+                [title]="isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+          <svg class="collapse-icon" [class.rotated]="isCollapsed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          @if (!isCollapsed) {
+            <span>Collapse Sidebar</span>
+          }
+        </button>
       </div>
     </aside>
   `,
   styles: [`
     .sidebar {
-      width: 260px;
-      min-width: 260px;
+      width: 250px;
+      min-width: 250px;
       height: 100vh;
       position: sticky;
       top: 0;
@@ -77,81 +155,116 @@ interface NavItem {
       flex-direction: column;
       border-right: 1px solid var(--sidebar-border);
       z-index: 100;
+      transition: width var(--transition-normal), min-width var(--transition-normal);
+      overflow: hidden;
+    }
+
+    .sidebar.collapsed {
+      width: 72px;
+      min-width: 72px;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 24px 20px;
+      padding: 14px 18px;
+      height: 64px;
       border-bottom: 1px solid var(--sidebar-border);
+      box-sizing: border-box;
     }
 
-    .brand-logo {
-      width: 44px;
-      height: 44px;
-      background: #f8c050;
-      color: #0b1329;
-      font-weight: 800;
-      font-size: 1.25rem;
-      border-radius: 12px;
+    .brand-logo-container {
+      width: 36px;
+      height: 36px;
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 3px;
       display: flex;
       align-items: center;
       justify-content: center;
-      letter-spacing: -0.04em;
-      box-shadow: 0 4px 12px rgba(248, 192, 80, 0.3);
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-logo-fallback {
+      width: 100%;
+      height: 100%;
+      background: var(--brand-primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
     }
 
     .brand-info {
       display: flex;
       flex-direction: column;
+      min-width: 0;
+      white-space: nowrap;
     }
 
     .brand-title {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 800;
       color: #ffffff;
-      line-height: 1.1;
       letter-spacing: -0.02em;
+      line-height: 1.2;
     }
 
     .brand-subtitle {
-      font-size: 0.72rem;
-      color: #94a3b8;
+      font-size: 0.7rem;
+      color: var(--sidebar-text);
       font-weight: 500;
     }
 
     .nav-menu {
       flex: 1;
-      padding: 20px 12px;
+      padding: 14px 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
       overflow-y: auto;
+      overflow-x: hidden;
     }
 
     .nav-item {
       display: flex;
       align-items: center;
-      gap: 14px;
-      padding: 12px 16px;
-      color: #94a3b8;
+      gap: 12px;
+      padding: 10px 14px;
+      color: #cbd5e1;
       text-decoration: none;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 500;
-      border-radius: 10px;
-      transition: all 0.2s ease;
+      border-radius: var(--radius-md);
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+      height: 42px;
+      box-sizing: border-box;
+    }
+
+    .sidebar.collapsed .nav-item {
+      justify-content: center;
+      padding: 10px 0;
     }
 
     .nav-item:hover {
       color: #ffffff;
-      background-color: rgba(255, 255, 255, 0.05);
+      background-color: rgba(255, 255, 255, 0.08);
     }
 
     .nav-item.active {
-      color: #f8c050;
-      background-color: rgba(248, 192, 80, 0.12);
-      border: 1px solid rgba(248, 192, 80, 0.3);
+      color: #ffffff;
+      background-color: var(--brand-primary);
       font-weight: 600;
     }
 
@@ -159,166 +272,131 @@ interface NavItem {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      color: inherit;
+    }
+
+    .nav-icon svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      display: block;
     }
 
     .nav-label {
       flex: 1;
-    }
-
-    .nav-badge {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
-
-    .badge-gold {
-      background-color: #f8c050;
-      color: #0b1329;
-    }
-
-    .badge-green {
-      background-color: #10b981;
-      color: #ffffff;
-    }
-
-    .sidebar-footer {
-      padding: 16px;
-      border-top: 1px solid var(--sidebar-border);
-    }
-
-    .user-pill {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 12px;
-      background: rgba(255, 255, 255, 0.04);
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
-    }
-
-    .user-avatar {
-      width: 36px;
-      height: 36px;
-      background: #f8c050;
-      color: #0b1329;
-      font-weight: 700;
-      font-size: 0.85rem;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .user-details {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .user-name {
-      color: #ffffff;
-      font-size: 0.85rem;
-      font-weight: 600;
-      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .user-role {
-      color: #94a3b8;
-      font-size: 0.72rem;
+    .nav-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      line-height: 1;
     }
 
-    .btn-logout {
+    .badge-blue {
+      background-color: #3b82f6;
+      color: #ffffff;
+    }
+
+    .badge-green {
+      background-color: var(--color-success);
+      color: #ffffff;
+    }
+
+    .badge-amber {
+      background-color: var(--color-warning);
+      color: #ffffff;
+    }
+
+    .sidebar-bottom {
+      padding: 12px 10px;
+      border-top: 1px solid var(--sidebar-border);
+    }
+
+    .btn-collapse-toggle {
+      width: 100%;
+      height: 40px;
       background: none;
       border: none;
-      color: #94a3b8;
-      cursor: pointer;
+      color: #cbd5e1;
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 4px;
-      border-radius: 6px;
-      transition: color 0.15s;
+      gap: 12px;
+      padding: 0 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all var(--transition-fast);
+      font-family: inherit;
     }
 
-    .btn-logout:hover {
-      color: #ef4444;
+    .sidebar.collapsed .btn-collapse-toggle {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .btn-collapse-toggle:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .collapse-icon {
+      transition: transform var(--transition-fast);
+      flex-shrink: 0;
+    }
+
+    .collapse-icon.rotated {
+      transform: rotate(180deg);
+    }
+
+    @media (max-width: 1024px) {
+      .sidebar {
+        position: fixed;
+        left: -260px;
+        transition: left var(--transition-normal);
+      }
+      .sidebar.mobile-open {
+        left: 0;
+        box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+      }
     }
   `]
 })
 export class SidebarComponent {
   public storage = inject(StorageService);
-  private authService = inject(AuthService);
-  private router = inject(Router);
+
+  @Input() isCollapsed = false;
+  @Output() toggleCollapse = new EventEmitter<void>();
+  @Output() closeMobileSidebar = new EventEmitter<void>();
 
   public navItems: NavItem[] = [
-    {
-      label: 'Dashboard',
-      route: '/dashboard',
-      icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>`
-    },
-    {
-      label: 'Transactions',
-      route: '/transactions',
-      icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>`
-    },
-    {
-      label: 'Budget',
-      route: '/budget',
-      icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>`
-    },
-    {
-      label: 'Spending Limits',
-      route: '/spending-limits',
-      icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>`,
-      badge: 'Alerts',
-      badgeType: 'gold'
-    },
-    {
-      label: 'Analytics',
-      route: '/analytics',
-      icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>`
-    },
-    {
-      label: 'Reports',
-      route: '/reports',
-      icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>`
-    },
-    {
-      label: 'AI Insights',
-      route: '/ai-insights',
-      icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`,
-      badge: 'AI',
-      badgeType: 'green'
-    },
-    {
-      label: 'Profile',
-      route: '/profile',
-      icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`
-    }
+    { id: 'dashboard', label: 'Dashboard', route: '/dashboard' },
+    { id: 'transactions', label: 'Transactions', route: '/transactions' },
+    { id: 'categories', label: 'Categories', route: '/categories' },
+    { id: 'budgets', label: 'Budgets', route: '/budget' },
+    { id: 'spending-limits', label: 'Spending Limits', route: '/spending-limits', badge: 'Alerts', badgeType: 'amber' },
+    { id: 'analytics', label: 'Analytics', route: '/analytics' },
+    { id: 'reports', label: 'Reports', route: '/reports' },
+    { id: 'ai-insights', label: 'AI Assistant', route: '/ai-insights', badge: 'AI', badgeType: 'green' },
+    { id: 'profile', label: 'Profile', route: '/profile' },
+    { id: 'admin', label: 'Admin Portal', route: '/admin', adminOnly: true, badge: 'Admin', badgeType: 'blue' }
   ];
 
-  public getUserInitials(): string {
-    const name = this.storage.currentUser()?.fullName || 'Pushpanjali';
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
+  get filteredNavItems(): NavItem[] {
+    const roles = this.storage.currentUser()?.roles || [];
+    const isAdmin = roles.includes('ROLE_ADMIN') || roles.includes('ADMIN');
+    return this.navItems.filter(item => !item.adminOnly || isAdmin);
   }
 
-  public logout(): void {
-    this.authService.logout().subscribe({
-      next: () => this.router.navigate(['/login']),
-      error: () => {
-        this.storage.clear();
-        this.router.navigate(['/login']);
-      }
-    });
+  public onNavClick(): void {
+    this.closeMobileSidebar.emit();
   }
 }
