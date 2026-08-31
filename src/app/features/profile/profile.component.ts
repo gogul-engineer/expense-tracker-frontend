@@ -432,6 +432,20 @@ import { UserProfileResponse } from '../../core/models/user.models';
     @media (max-width: 900px) {
       .profile-grid {
         grid-template-columns: 1fr;
+        gap: 16px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .currency-options {
+        grid-template-columns: 1fr 1fr;
+      }
+      .user-hero {
+        flex-direction: column;
+        text-align: center;
+      }
+      .role-badges {
+        justify-content: center;
       }
     }
   `]

@@ -22,17 +22,24 @@ import { TransactionRequest } from '../../core/models/transaction.models';
   ],
   template: `
     <div class="app-container">
-      <!-- Left Collapsible Sidebar -->
+      <!-- Left Collapsible Sidebar / Mobile Drawer -->
       <app-sidebar
         [isCollapsed]="isSidebarCollapsed"
-        (toggleCollapse)="isSidebarCollapsed = !isSidebarCollapsed">
+        [isMobileOpen]="isMobileSidebarOpen"
+        (toggleCollapse)="isSidebarCollapsed = !isSidebarCollapsed"
+        (closeMobileSidebar)="isMobileSidebarOpen = false">
       </app-sidebar>
+
+      <!-- Mobile Backdrop Overlay -->
+      @if (isMobileSidebarOpen) {
+        <div class="sidebar-backdrop" (click)="isMobileSidebarOpen = false"></div>
+      }
 
       <!-- Main Content Area -->
       <div class="main-content">
         <app-header
           [isSidebarCollapsed]="isSidebarCollapsed"
-          (toggleSidebar)="isSidebarCollapsed = !isSidebarCollapsed">
+          (toggleSidebar)="onToggleSidebar()">
         </app-header>
         
         <main class="page-body">
@@ -41,7 +48,7 @@ import { TransactionRequest } from '../../core/models/transaction.models';
 
         <footer class="app-footer">
           <span>© 2026 FinOps Personal Finance Platform</span>
-          <span>Enterprise Edition v1.0.0</span>
+          <span class="footer-version">Enterprise Edition v1.0.0</span>
         </footer>
       </div>
 
@@ -72,6 +79,15 @@ import { TransactionRequest } from '../../core/models/transaction.models';
     </div>
   `,
   styles: [`
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(2px);
+      z-index: 1050;
+      animation: fadeIn 0.2s ease-out;
+    }
+
     .app-footer {
       padding: 16px 32px;
       display: flex;
@@ -82,6 +98,8 @@ import { TransactionRequest } from '../../core/models/transaction.models';
       border-top: 1px solid var(--border-light);
       background-color: var(--bg-surface);
       margin-top: auto;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     /* Google Style Floating Action Button on Bottom Right */
@@ -130,6 +148,13 @@ import { TransactionRequest } from '../../core/models/transaction.models';
       transform: rotate(90deg);
     }
 
+    @media (max-width: 768px) {
+      .app-footer {
+        padding: 14px 16px;
+        font-size: 0.74rem;
+      }
+    }
+
     @media (max-width: 640px) {
       .fab-bottom-right {
         right: 18px;
@@ -153,7 +178,16 @@ export class AppLayoutComponent {
   private router = inject(Router);
 
   public isSidebarCollapsed = false;
+  public isMobileSidebarOpen = false;
   public showAddModal = false;
+
+  public onToggleSidebar(): void {
+    if (window.innerWidth <= 1024) {
+      this.isMobileSidebarOpen = !this.isMobileSidebarOpen;
+    } else {
+      this.isSidebarCollapsed = !this.isSidebarCollapsed;
+    }
+  }
 
   public onTransactionSaved(req: TransactionRequest): void {
     this.transactionService.createTransaction(req).subscribe({

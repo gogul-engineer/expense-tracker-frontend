@@ -50,3 +50,5 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+
+proxy.conf.json

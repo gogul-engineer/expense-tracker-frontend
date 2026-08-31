@@ -184,6 +184,18 @@ import { StorageService } from '../../../core/services/storage.service';
     .progress-track {
       height: 6px;
     }
+
+    @media (max-width: 640px) {
+      .banner-main {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .banner-stats {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
   `]
 })
 export class SpendingLimitBannerComponent {

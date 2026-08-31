@@ -1107,6 +1107,7 @@ interface DailyTrendPoint {
       }
       .donut-view-grid {
         grid-template-columns: 1fr;
+        gap: 20px;
       }
       .bar-row-item {
         grid-template-columns: 140px 1fr 110px;
@@ -1116,9 +1117,36 @@ interface DailyTrendPoint {
     @media (max-width: 640px) {
       .stats-grid {
         grid-template-columns: 1fr;
+        gap: 12px;
       }
       .donut-legend-list {
         grid-template-columns: 1fr;
+      }
+      .timeframe-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .timeframe-mode-tabs {
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .chart-header-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .chart-action-bar {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .bar-row-item {
+        grid-template-columns: 1fr auto;
+        gap: 6px;
+      }
+      .bar-track-wrapper {
+        grid-column: 1 / -1;
+        order: 3;
       }
     }
   `]

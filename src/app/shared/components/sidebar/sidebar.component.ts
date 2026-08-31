@@ -17,23 +17,36 @@ interface NavItem {
   standalone: true,
   imports: [CommonModule, RouterModule],
   template: `
-    <aside class="sidebar" [class.collapsed]="isCollapsed">
+    <aside class="sidebar" [class.collapsed]="isCollapsed" [class.mobile-open]="isMobileOpen">
       <!-- Brand Logo & Name -->
       <div class="brand">
-        <div class="brand-logo-container" [title]="isCollapsed ? 'FinOps' : ''">
-          <img src="logo.png" alt="FinOps Logo" class="brand-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
-          <div class="brand-logo-fallback" style="display: none;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-            </svg>
+        <div class="brand-left">
+          <div class="brand-logo-container" [title]="isCollapsed ? 'FinOps' : ''">
+            <img src="logo.png" alt="FinOps Logo" class="brand-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+            <div class="brand-logo-fallback" style="display: none;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+              </svg>
+            </div>
           </div>
+          @if (!isCollapsed || isMobileOpen) {
+            <div class="brand-info">
+              <span class="brand-title">FinOps</span>
+              <span class="brand-subtitle">Financial Intelligence</span>
+            </div>
+          }
         </div>
-        @if (!isCollapsed) {
-          <div class="brand-info">
-            <span class="brand-title">FinOps</span>
-            <span class="brand-subtitle">Financial Intelligence</span>
-          </div>
-        }
+
+        <!-- Mobile Close Button -->
+        <button type="button"
+                class="btn-mobile-close"
+                (click)="closeMobileSidebar.emit()"
+                title="Close Navigation">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
 
       <!-- Navigation Menu -->
@@ -42,7 +55,7 @@ interface NavItem {
           <a [routerLink]="item.route"
              routerLinkActive="active"
              class="nav-item"
-             [title]="isCollapsed ? item.label : ''"
+             [title]="isCollapsed && !isMobileOpen ? item.label : ''"
              (click)="onNavClick()">
             
             <span class="nav-icon">
@@ -115,7 +128,7 @@ interface NavItem {
               }
             </span>
 
-            @if (!isCollapsed) {
+            @if (!isCollapsed || isMobileOpen) {
               <span class="nav-label">{{ item.label }}</span>
               @if (item.badge) {
                 <span class="nav-badge" [ngClass]="'badge-' + (item.badgeType || 'blue')">
@@ -127,7 +140,7 @@ interface NavItem {
         }
       </nav>
 
-      <!-- Collapse Toggle Button at bottom -->
+      <!-- Collapse Toggle Button at bottom (Desktop only) -->
       <div class="sidebar-bottom">
         <button type="button"
                 class="btn-collapse-toggle"
@@ -155,7 +168,7 @@ interface NavItem {
       flex-direction: column;
       border-right: 1px solid var(--sidebar-border);
       z-index: 100;
-      transition: width var(--transition-normal), min-width var(--transition-normal);
+      transition: width var(--transition-normal), min-width var(--transition-normal), transform var(--transition-normal);
       overflow: hidden;
     }
 
@@ -167,11 +180,18 @@ interface NavItem {
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
       padding: 14px 18px;
       height: 64px;
       border-bottom: 1px solid var(--sidebar-border);
       box-sizing: border-box;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
     }
 
     .brand-logo-container {
@@ -226,6 +246,24 @@ interface NavItem {
       font-weight: 500;
     }
 
+    .btn-mobile-close {
+      display: none;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #ffffff;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color var(--transition-fast);
+    }
+
+    .btn-mobile-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
     .nav-menu {
       flex: 1;
       padding: 14px 10px;
@@ -234,6 +272,7 @@ interface NavItem {
       gap: 4px;
       overflow-y: auto;
       overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
     }
 
     .nav-item {
@@ -252,7 +291,7 @@ interface NavItem {
       box-sizing: border-box;
     }
 
-    .sidebar.collapsed .nav-item {
+    .sidebar.collapsed:not(.mobile-open) .nav-item {
       justify-content: center;
       padding: 10px 0;
     }
@@ -338,7 +377,7 @@ interface NavItem {
       font-family: inherit;
     }
 
-    .sidebar.collapsed .btn-collapse-toggle {
+    .sidebar.collapsed:not(.mobile-open) .btn-collapse-toggle {
       justify-content: center;
       padding: 0;
     }
@@ -360,12 +399,25 @@ interface NavItem {
     @media (max-width: 1024px) {
       .sidebar {
         position: fixed;
-        left: -260px;
-        transition: left var(--transition-normal);
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 270px;
+        min-width: 270px;
+        height: 100%;
+        transform: translateX(-100%);
+        transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        z-index: 1100;
       }
       .sidebar.mobile-open {
-        left: 0;
-        box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+        transform: translateX(0);
+        box-shadow: 0 0 50px rgba(0, 0, 0, 0.6);
+      }
+      .sidebar-bottom {
+        display: none;
+      }
+      .btn-mobile-close {
+        display: flex;
       }
     }
   `]
@@ -374,6 +426,7 @@ export class SidebarComponent {
   public storage = inject(StorageService);
 
   @Input() isCollapsed = false;
+  @Input() isMobileOpen = false;
   @Output() toggleCollapse = new EventEmitter<void>();
   @Output() closeMobileSidebar = new EventEmitter<void>();
 

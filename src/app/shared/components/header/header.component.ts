@@ -333,7 +333,53 @@ import { ToastService } from '../../../core/services/toast.service';
 
     .notifications-menu {
       width: 300px;
+      max-width: calc(100vw - 24px);
       padding: 12px 0;
+    }
+
+    .user-dropdown {
+      width: 260px;
+      max-width: calc(100vw - 24px);
+      padding: 12px 0;
+    }
+
+    @media (max-width: 768px) {
+      .topbar {
+        padding: 0 14px;
+        height: 58px;
+      }
+      .topbar-search {
+        display: none;
+      }
+      .topbar-right {
+        gap: 8px;
+      }
+      .btn-icon-topbar {
+        width: 34px;
+        height: 34px;
+      }
+      .btn-topbar-pill {
+        height: 32px;
+        padding: 0 8px;
+        font-size: 0.76rem;
+      }
+      .profile-avatar-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 0.78rem;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .topbar {
+        padding: 0 10px;
+      }
+      .btn-topbar-pill .pill-text {
+        display: none;
+      }
+      .btn-topbar-pill {
+        padding: 0 10px;
+      }
     }
 
     .dropdown-header {

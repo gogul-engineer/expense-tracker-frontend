@@ -488,6 +488,16 @@ import { SpendingLimitBannerComponent } from '../../shared/components/spending-l
     @media (max-width: 640px) {
       .metrics-grid {
         grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .bar-fill {
+        width: 12px;
+      }
+      .bars-pair {
+        gap: 3px;
+      }
+      .month-label {
+        font-size: 0.7rem;
       }
     }
   `]

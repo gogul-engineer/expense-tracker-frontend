@@ -188,9 +188,37 @@ html, body {
   flex: 1;
 }
 
+@media (max-width: 1024px) {
+  .page-body {
+    padding: 20px 24px;
+  }
+}
+
 @media (max-width: 768px) {
   .page-body {
     padding: 16px;
+  }
+  .page-title {
+    font-size: 1.28rem;
+  }
+  .page-subtitle {
+    font-size: 0.82rem;
+  }
+  .page-header-row {
+    margin-bottom: 18px;
+    gap: 12px;
+  }
+  .fin-card {
+    padding: 16px 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-body {
+    padding: 12px;
+  }
+  .fin-card {
+    padding: 14px 14px;
   }
 }
 
@@ -663,6 +691,7 @@ select.form-control {
 .modal-body {
   padding: 24px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-footer {
@@ -673,6 +702,28 @@ select.form-control {
   gap: 12px;
   border-top: 1px solid var(--border-light);
   background-color: var(--bg-surface-subtle);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop {
+    padding: 10px;
+    align-items: flex-end;
+  }
+  .modal-content {
+    max-height: 90vh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  .modal-header {
+    padding: 14px 18px;
+  }
+  .modal-body {
+    padding: 16px 18px;
+  }
+  .modal-footer {
+    padding: 12px 18px;
+  }
 }
 
 /* =========================================================

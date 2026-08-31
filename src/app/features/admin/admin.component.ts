@@ -442,6 +442,12 @@ import { AdminStatsResponse, UserSummary } from '../../core/models/user.models';
     @media (max-width: 640px) {
       .stats-grid {
         grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .pagination-bar {
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
       }
     }
   `]

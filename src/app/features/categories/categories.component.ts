@@ -593,9 +593,38 @@ import { CategoryRequest, CategoryResponse, CategoryType } from '../../core/mode
       }
     }
 
+    @media (max-width: 768px) {
+      .filter-card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .filter-search {
+        width: 100%;
+        min-width: 0;
+      }
+      .filter-group {
+        width: 100%;
+      }
+      .filter-select {
+        flex: 1;
+        min-width: 120px;
+      }
+    }
+
     @media (max-width: 600px) {
       .stats-row {
         grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .filter-group {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .filter-select {
+        width: 100%;
+      }
+      .swatches-grid {
+        grid-template-columns: repeat(4, 1fr);
       }
     }
   `]

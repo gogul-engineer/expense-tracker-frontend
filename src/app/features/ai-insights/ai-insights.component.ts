@@ -1,6 +1,8 @@
 import { Component, ElementRef, OnInit, ViewChild, inject, AfterViewChecked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { marked } from 'marked';
 import { AiService } from '../../core/services/ai.service';
 import { StorageService } from '../../core/services/storage.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -56,7 +58,7 @@ interface ChatMessage {
                   <div class="ai-msg-avatar">✨</div>
                 }
                 <div class="message-bubble" [ngClass]="msg.sender === 'USER' ? 'bubble-user' : 'bubble-ai'">
-                  <p class="message-text" [innerHTML]="msg.text"></p>
+                  <div class="message-text" [innerHTML]="formatMessage(msg.text)"></div>
                   <span class="message-time">{{ msg.timestamp }}</span>
                 </div>
               </div>
@@ -246,7 +248,7 @@ interface ChatMessage {
       display: flex;
       gap: 10px;
       align-items: flex-start;
-      max-width: 85%;
+      max-width: 90%;
     }
 
     .row-user {
@@ -269,19 +271,29 @@ interface ChatMessage {
       justify-content: center;
       font-size: 0.9rem;
       flex-shrink: 0;
+      margin-top: 2px;
     }
 
     .message-bubble {
-      padding: 12px 16px;
+      padding: 14px 18px;
       border-radius: var(--radius-lg);
       font-size: 0.88rem;
-      line-height: 1.5;
+      line-height: 1.6;
+      word-break: break-word;
     }
 
     .bubble-user {
       background-color: var(--brand-primary);
       color: #ffffff;
       border-bottom-right-radius: 2px;
+    }
+
+    .bubble-user .message-text,
+    .bubble-user .message-text p,
+    .bubble-user .message-text strong,
+    .bubble-user .message-text span,
+    .bubble-user .message-text li {
+      color: #ffffff !important;
     }
 
     .bubble-ai {
@@ -292,12 +304,130 @@ interface ChatMessage {
       box-shadow: var(--shadow-subtle);
     }
 
+    /* Rich Markdown Styles inside Message Bubble */
+    .message-text {
+      font-size: 0.88rem;
+      line-height: 1.6;
+    }
+
+    .message-text p {
+      margin: 0 0 10px 0;
+    }
+
+    .message-text p:last-child {
+      margin-bottom: 0;
+    }
+
+    .message-text h1,
+    .message-text h2,
+    .message-text h3,
+    .message-text h4,
+    .message-text h5 {
+      color: var(--text-main);
+      font-weight: 700;
+      margin-top: 14px;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+
+    .message-text h1 { font-size: 1.05rem; }
+    .message-text h2 { font-size: 1.0rem; }
+    .message-text h3 { font-size: 0.95rem; }
+    .message-text h4 { font-size: 0.90rem; }
+
+    .message-text h1:first-child,
+    .message-text h2:first-child,
+    .message-text h3:first-child,
+    .message-text h4:first-child {
+      margin-top: 0;
+    }
+
+    .message-text ul,
+    .message-text ol {
+      margin: 6px 0 12px 0;
+      padding-left: 20px;
+    }
+
+    .message-text li {
+      margin-bottom: 6px;
+      line-height: 1.55;
+    }
+
+    .message-text li:last-child {
+      margin-bottom: 0;
+    }
+
+    .message-text strong,
+    .message-text b {
+      font-weight: 700;
+      color: inherit;
+    }
+
+    .message-text code {
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-light);
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      color: var(--brand-primary);
+    }
+
+    .message-text pre {
+      background: var(--bg-surface-subtle);
+      border: 1px solid var(--border-light);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+
+    .message-text pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: var(--text-main);
+    }
+
+    .message-text blockquote {
+      border-left: 3px solid var(--brand-primary);
+      margin: 10px 0;
+      padding-left: 12px;
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    .message-text table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 0.82rem;
+    }
+
+    .message-text th,
+    .message-text td {
+      padding: 6px 10px;
+      border: 1px solid var(--border-light);
+      text-align: left;
+    }
+
+    .message-text th {
+      background: var(--bg-surface-subtle);
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
     .message-time {
       display: block;
       font-size: 0.68rem;
-      opacity: 0.6;
-      margin-top: 4px;
+      opacity: 0.65;
+      margin-top: 6px;
       text-align: right;
+    }
+
+    .bubble-user .message-time {
+      color: #ffffff;
+      opacity: 0.75;
     }
 
     .suggested-pills {
@@ -532,6 +662,43 @@ interface ChatMessage {
     @media (max-width: 1024px) {
       .ai-grid {
         grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .chat-card {
+        height: 600px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .chat-card {
+        height: 520px;
+        border-radius: var(--radius-md);
+      }
+      .chat-header {
+        padding: 12px 14px;
+      }
+      .chat-messages-container {
+        padding: 14px 12px;
+        gap: 12px;
+      }
+      .message-row {
+        max-width: 98%;
+      }
+      .message-bubble {
+        padding: 10px 14px;
+        font-size: 0.84rem;
+      }
+      .suggested-pills {
+        margin-left: 0;
+      }
+      .quick-prompts {
+        padding: 8px 12px;
+      }
+      .chat-input-row {
+        padding: 10px 12px;
+      }
+      .insights-stats {
+        grid-template-columns: 1fr;
       }
     }
   `]
@@ -540,6 +707,7 @@ export class AiInsightsComponent implements OnInit, AfterViewChecked {
   private aiService = inject(AiService);
   public storage = inject(StorageService);
   private toast = inject(ToastService);
+  private sanitizer = inject(DomSanitizer);
 
   @ViewChild('chatScroll') private chatScrollContainer!: ElementRef;
 
@@ -550,6 +718,13 @@ export class AiInsightsComponent implements OnInit, AfterViewChecked {
   public insights: AiInsightResponse | null = null;
   public recommendations: AiRecommendation[] = [];
   private shouldScroll = false;
+
+  constructor() {
+    marked.setOptions({
+      breaks: true,
+      gfm: true
+    });
+  }
 
   ngOnInit(): void {
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -568,6 +743,16 @@ export class AiInsightsComponent implements OnInit, AfterViewChecked {
     if (this.shouldScroll) {
       this.scrollToBottom();
       this.shouldScroll = false;
+    }
+  }
+
+  public formatMessage(content: string): SafeHtml {
+    if (!content) return '';
+    try {
+      const rawHtml = marked.parse(content) as string;
+      return this.sanitizer.bypassSecurityTrustHtml(rawHtml);
+    } catch {
+      return content;
     }
   }
 

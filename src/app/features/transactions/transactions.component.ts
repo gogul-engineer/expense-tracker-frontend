@@ -380,9 +380,35 @@ import { TransactionModalComponent } from '../../shared/components/transaction-m
       }
     }
 
+    @media (max-width: 768px) {
+      .filter-card {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .filter-search {
+        width: 100%;
+        min-width: 0;
+      }
+      .filter-group {
+        width: 100%;
+      }
+      .filter-select, .filter-date {
+        flex: 1;
+        min-width: 120px;
+      }
+    }
+
     @media (max-width: 640px) {
       .metrics-grid {
         grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .filter-group {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .filter-select, .filter-date {
+        width: 100%;
       }
     }
   `]

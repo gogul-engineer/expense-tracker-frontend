@@ -237,7 +237,7 @@ import { CategoryResponse } from '../../core/models/category.models';
 
     .budget-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
       gap: 20px;
     }
 
@@ -319,13 +319,12 @@ import { CategoryResponse } from '../../core/models/category.models';
       display: block;
       font-size: 0.72rem;
       color: var(--text-muted);
+      font-weight: 600;
       text-transform: uppercase;
-      font-weight: 700;
-      letter-spacing: 0.04em;
     }
 
     .amt-val {
-      font-size: 1.3rem;
+      font-size: 1.15rem;
       font-weight: 800;
       color: var(--text-main);
     }
@@ -372,6 +371,27 @@ import { CategoryResponse } from '../../core/models/category.models';
 
     .text-right {
       text-align: right;
+    }
+
+    @media (max-width: 768px) {
+      .month-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .month-selector {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .budget-summary-badge {
+        justify-content: space-between;
+        width: 100%;
+        font-size: 0.8rem;
+      }
+      .budget-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
     }
   `]
 })
